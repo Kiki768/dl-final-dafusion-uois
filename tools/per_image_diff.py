@@ -7,7 +7,9 @@
 用法：
   python tools/per_image_diff.py --dir _raw/per_image_1213 --a A --b LDResCP --seeds 11,22,33 \
       --out notes/per_image_diff_1213
-輸出：<out>.md（摘要）、<out>_ranked.csv（每張圖，依 A − B 的合併數排序）
+輸出：<out>.md（公開摘要：只有彙總數字，不列序列與影格）；
+      <private>/<name>_ranked.csv 和 <private>/<name>_detail.md（逐張清單、序列名、例圖候選，等於 dev 切分的一部分，
+      只放本機；--private 預設 _raw/per_image_1213，在 .gitignore 裡）
 """
 from __future__ import annotations
 
@@ -62,6 +64,8 @@ def rate(per_list: list[dict], keys) -> float:
 
 
 def main():
+    import sys
+    sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True)
     ap.add_argument("--a", default="A")
@@ -72,6 +76,8 @@ def main():
     ap.add_argument("--cluster", choices=["scene_group", "seq"], default="scene_group",
                     help="bootstrap 重抽的單位。scene_group = 同一個實體場景（上下兩個視角算一個），比較保守")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--private", default="_raw/per_image_1213",
+                    help="逐張清單與序列名的輸出資料夾（不可放進公開 repo）")
     a = ap.parse_args()
     d = Path(a.dir)
     seeds = a.seeds.split(",")
@@ -142,7 +148,9 @@ def main():
     rows.sort(key=lambda r: (-r["diff"], -r["seeds_B_better"]))
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    with open(f"{out}_ranked.csv", "w", newline="", encoding="utf-8") as f:
+    priv = Path(a.private) / out.name
+    priv.parent.mkdir(parents=True, exist_ok=True)
+    with open(f"{priv}_ranked.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
@@ -154,11 +162,13 @@ def main():
     lines.append(f"- 有相鄰物體的圖 {len(rows)} 張（另有 {748 - len(rows) if len(rows) <= 748 else 0} 張沒有相鄰對，不影響合併率）。"
                  f"平均合併數有變：{changed} 張；至少一個 seed 有變：{any_changed} 張")
     lines.append(f"- {n} 個 seed 都是 {a.b} 比較少合併：{all_better} 張；{n} 個 seed 都是 {a.b} 比較多：{all_worse} 張")
+    lines.append(f"- 逐張清單、序列名和例圖候選只放本機：`{priv.as_posix()}_detail.md`、`{priv.as_posix()}_ranked.csv`（等於 dev 切分的一部分，不公開）")
+    detail = list(lines[:1]) + [""]
     worse_seqs = defaultdict(int)
     for r in rows:
         if r["seeds_B_worse"] == n:
             worse_seqs[r["seq"]] += 1
-    lines.append(f"- 「{n} 個 seed 都更糟」的 {all_worse} 張分布在：" +
+    detail.append(f"- 「{n} 個 seed 都更糟」的 {all_worse} 張分布在：" +
                  "；".join(f"{s}（{c} 張）" for s, c in sorted(worse_seqs.items(), key=lambda x: -x[1])))
     # 哪些序列貢獻最多
     seq_gain = defaultdict(float)
@@ -166,19 +176,20 @@ def main():
         seq_gain[r["seq"]] += r["diff"]
     top_seq = sorted(seq_gain.items(), key=lambda x: -x[1])[:5]
     bot_seq = sorted(seq_gain.items(), key=lambda x: x[1])[:3]
-    lines.append("- 修好最多合併的序列：" + "；".join(f"{s}（{g:+.1f}）" for s, g in top_seq))
-    lines.append("- 淨增加合併最多的序列（不代表失敗集中在這類物品）：" + "；".join(f"{s}（{g:+.1f}）" for s, g in bot_seq))
-    lines += ["", f"## {a.b} 修好最多的 {a.top} 張（投影片例圖候選：每個 seed 都比較好的優先）", "",
+    detail.append("- 修好最多合併的序列：" + "；".join(f"{s}（{g:+.1f}）" for s, g in top_seq))
+    detail.append("- 淨增加合併最多的序列（不代表失敗集中在這類物品）：" + "；".join(f"{s}（{g:+.1f}）" for s, g in bot_seq))
+    detail += ["", f"## {a.b} 修好最多的 {a.top} 張（投影片例圖候選：每個 seed 都比較好的優先）", "",
               "| 序列 | 影格 | 相鄰對 | A 合併（各 seed） | B 合併（各 seed） |", "|---|---|---|---|---|"]
     for r in rows[:a.top]:
-        lines.append(f"| {r['seq']} | {r['frame']} | {r['adj_pairs']} | {r['merged_A']} | {r['merged_B']} |")
-    lines += ["", f"## {a.b} 變更糟最多的 {a.top} 張（失敗例候選）", "",
+        detail.append(f"| {r['seq']} | {r['frame']} | {r['adj_pairs']} | {r['merged_A']} | {r['merged_B']} |")
+    detail += ["", f"## {a.b} 變更糟最多的 {a.top} 張（失敗例候選）", "",
               "| 序列 | 影格 | 相鄰對 | A 合併（各 seed） | B 合併（各 seed） |", "|---|---|---|---|---|"]
     for r in sorted(rows, key=lambda r: (r["diff"], -r["seeds_B_worse"]))[:a.top]:
-        lines.append(f"| {r['seq']} | {r['frame']} | {r['adj_pairs']} | {r['merged_A']} | {r['merged_B']} |")
+        detail.append(f"| {r['seq']} | {r['frame']} | {r['adj_pairs']} | {r['merged_A']} | {r['merged_B']} |")
     Path(f"{out}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    Path(f"{priv}_detail.md").write_text("\n".join(detail) + "\n", encoding="utf-8")
     print("\n".join(lines[:22]))
-    print(f"\n→ {out}.md、{out}_ranked.csv")
+    print(f"\n→ {out}.md（公開）；{priv}_detail.md、{priv}_ranked.csv（本機）")
 
 
 if __name__ == "__main__":
