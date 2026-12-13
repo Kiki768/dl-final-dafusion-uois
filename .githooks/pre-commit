@@ -1,0 +1,4 @@
+#!/bin/sh
+# PUBLIC repo guard: blocks sealed/test results, IPs and personal emails in staged changes.
+# Enable once per clone:  git config core.hooksPath .githooks
+exec python tools/check_public.py --staged

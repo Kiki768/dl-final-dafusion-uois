@@ -13,3 +13,5 @@ preds/
 **/*__osd*
 **/*__todtest*
 _backup_*/
+# local list of private report paths for tools/check_public.py
+.public_check_sources

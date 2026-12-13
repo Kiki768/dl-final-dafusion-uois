@@ -33,6 +33,9 @@ without losing overall accuracy? Presentation Mon 12/21 (15 min + 5 min Q&A).
 Not in the repo (too big or machine-specific): datasets (`/root/uois/data`, ~42 GB), checkpoints (`/root/uois/runs/daf/<run>/`,
 `model_final.pth` + `model_0014999.pth` kept per run), predictions, venv, sealed results.
 
+**This repo is PUBLIC.** `tools/check_public.py` blocks sealed / test results, IP addresses and personal emails: CI runs it on every
+push and PR (`.github/workflows/public-check.yml`); enable the same check before each commit with `git config core.hooksPath .githooks`.
+
 ## 3. Data and splits
 
 - **Train**: TOD `training_set`, 10,285 scenes x 7 views = 71,995 images (`tod_train_scenes_v1.txt`).

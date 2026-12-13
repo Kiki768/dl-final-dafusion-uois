@@ -1,0 +1,27 @@
+name: public-check
+# This repo is PUBLIC. Fails a push / PR that adds sealed or test results, IP addresses or personal emails.
+# (The fingerprint rule needs the owner's private reports, so CI runs the path / keyword / IP / email rules.)
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: unit test
+        run: python tools/test_check_public.py
+      - name: check added lines
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            python tools/check_public.py --tree
+          else
+            python tools/check_public.py --range "$BASE" "$GITHUB_SHA"
+          fi
