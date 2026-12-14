@@ -37,3 +37,9 @@ Two questions only these runs can answer:
 - Failure rules: a missing pair -> no success claim for that question. NaN or a loader / unit error -> stop that run, no resume; only an infrastructure interruption may resume once.
 - r25 is an owner-approved exception to "train on TOD train only" (AGENTS.md rule 3): UOAIS-Sim is synthetic, shares no images with OCID / OSD / TOD-test, and no r25 result is used for any choice.
 - Smoke test runs both loader paths: UA (RLE annotations, no copy-paste) and ULDResCP (bitmask path with copy-paste).
+
+## Smoke + queue (12/14 ~17:20)
+- smoke_r25 PASSED: DEPTHCHECK n_train=45000, train p50 703.0 vs eval p50 7030.0 (ratio 0.100); UA and ULDResCP 40 it rc=0, 3 checkpoints, no NaN
+  (the one "nan" grep hit is the RETINANET config key, present in every run's log), reload + inference on 3 OCID-dev images rc=0.
+- Queued: w1 UA_s11, ULDResCP_s11 after ValidGate_s33; w2 UA_s22, ULDResCP_s22 after ValidGate_s44 (backups runs_*.before_r25.txt on the card).
+- To do when results arrive: OCID-dev with model_final for UA / ULDResCP / A / LDResCP at s11, s22 (sensitivity check, amendment 1).
