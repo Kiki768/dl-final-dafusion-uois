@@ -112,6 +112,8 @@ def add_dafusion_config(cfg):
     # r22 HoleMix (DL final, 12/12): ellipse-hole Poisson mean 4 or 24 per corrupted frame (equal chance) instead of 14.
     # Same expected hole count, more spread in severity. Requires DEPTH_NOISE=True. Off = original recipe exactly.
     cfg.INPUT.DEPTH_HOLE_MIX = False
+    # DL-final r25: multiply raw training depth by this (UOAIS-Sim 0.1 mm -> mm = 0.1). Train-only; 1.0 = old behaviour.
+    cfg.INPUT.TRAIN_DEPTH_SCALE = 1.0
     # RGB-D copy-paste augmentation (Simple Copy-Paste): paste object instances from other
     # training images to synthesize denser touching/occluded clutter -> teaches instance
     # separation (data/depth_xyz.py has no bearing; see data/copy_paste.py). Train-only.

@@ -384,3 +384,16 @@
   - Two seeds only: screen-level evidence, written as such.
   - No sealed, OSD or TOD-test evaluation of any r25 run. No r25 result changes the final model (R15 / r24) or any sealed result.
   - If the smoke test or the first run fails (loader, depth units, NaN), stop, record it here, and return the slots to r23. No retries beyond one resume.
+
+## r25 amendment 1 (12/14 ~17:00 Taipei) - before any r25 run or smoke result
+  - Depth units measured on the card: UOAIS-Sim raw depth p50 ~4,300-8,800 (bin scenes) = 0.1 mm units; TOD is mm. Copy-paste's fixed 50 mm front offset and the
+    mm-calibrated depth noise would be 10x off. New switch INPUT.TRAIN_DEPTH_SCALE (default 1.0 = old behaviour, train-only, mapper `_read_raw`, donors included);
+    all r25 runs use 0.1. Evaluation never scales. This departs from the upstream UOAIS recipe (which reads 0.1 mm as mm); stated with every r25 number.
+  - Q1 fixed to the paired baseline: A mean over s11 / s22 = 81.685 (82.157, 81.213), gap to 92.1 = 10.415, half = +5.2075 pp.
+    Claim only "UA closes at least half of the nominal gap" if mean(UA - A) OF >= +5.2075 and UA - A OF > 0 on both seeds. Never "the gap is mainly the data":
+    the protocols differ (backbone, samples, split, evaluator, post-processing).
+  - Sensitivity check, fixed now: every Q1 / Q2 difference is also reported with model_final for all runs (no TOD-val choice); the TOD-val-selected number stays primary.
+    No choosing between the two after seeing them.
+  - Failure rules: a missing pair -> no success claim for that question. NaN or a loader / unit error -> stop that run, no resume; only an infrastructure interruption may resume once.
+  - r25 is an owner-approved exception to "train on TOD train only" (AGENTS.md rule 3): UOAIS-Sim is synthetic, shares no images with OCID / OSD / TOD-test, and no r25 result is used for any choice.
+  - Smoke test runs both loader paths: UA (RLE annotations, no copy-paste) and ULDResCP (bitmask path with copy-paste).

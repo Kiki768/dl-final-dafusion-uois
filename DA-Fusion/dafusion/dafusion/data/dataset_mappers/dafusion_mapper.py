@@ -74,6 +74,7 @@ class DAFusionDatasetMapper:
         self.depth_noise = cfg.INPUT.DEPTH_NOISE
         self.hole_pattern = cfg.INPUT.DEPTH_HOLE_PATTERN        # measured dead-band/shadow holes
         self.hole_mix = cfg.INPUT.get("DEPTH_HOLE_MIX", False)  # r22 HoleMix: ellipse-hole mean 4 or 24
+        self.train_depth_scale = float(cfg.INPUT.get("TRAIN_DEPTH_SCALE", 1.0)) if is_train else 1.0  # DL-final r25
         self.keep_empty_neg = cfg.INPUT.KEEP_EMPTY_NEGATIVES   # train empty views as negatives
         self.validity_channel = cfg.INPUT.DEPTH_VALIDITY_CHANNEL   # emit a 4th "measured?" channel
         # height above the fitted support plane: 0 on the floor/table, positive on objects standing on
@@ -113,7 +114,10 @@ class DAFusionDatasetMapper:
         self.bitmask_path = self.copy_paste or self.upright
 
     def _read_raw(self, path):
-        return imageio.imread(path).astype(np.float32)      # raw depth, millimeters
+        d = imageio.imread(path).astype(np.float32)         # raw depth, millimeters
+        # DL-final r25: UOAIS-Sim stores depth in 0.1 mm; TRAIN_DEPTH_SCALE 0.1 brings it to mm so
+        # copy-paste's 50 mm offset and the mm-calibrated noise behave as on TOD. Train-only; 1.0 = old behaviour.
+        return d * self.train_depth_scale if self.train_depth_scale != 1.0 else d
 
     @staticmethod
     def _read_tabletop_masks(seg_path):
